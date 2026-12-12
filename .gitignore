@@ -1,0 +1,44 @@
+# Dependencies
+node_modules/
+.pnpm-store/
+
+# Build output
+dist/
+www/
+.vite/
+
+# Environment (never commit real keys)
+.env
+.env.*
+!.env.example
+*.local
+
+# Native / Android
+android/local-maven-repo/
+android/.gradle/
+android/.idea/
+android/app/build/
+android/build/
+android/local.properties
+android/app/src/main/assets/public/
+android/app/src/main/assets/capacitor.config.json
+android/app/src/main/assets/capacitor.plugins.json
+android/app/src/main/res/xml/config.xml
+android/capacitor-cordova-android-plugins/
+*.apk
+*.aab
+*.jks
+*.keystore
+
+# Supabase local state
+supabase/.temp/
+supabase/.branches/
+supabase/.env
+
+# Logs / OS
+*.log
+.DS_Store
+Thumbs.db
+
+# Local dev scripts that may hold credentials
+fix-auth.bat

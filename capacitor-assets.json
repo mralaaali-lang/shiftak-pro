@@ -1,0 +1,10 @@
+{
+  "pwa": {
+    "icon": "public/icon-512.png",
+    "splash": "public/icon-512.png"
+  },
+  "android": {
+    "icon": "public/icon-512.png",
+    "splash": "public/icon-512.png"
+  }
+}

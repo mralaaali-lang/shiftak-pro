@@ -1,0 +1,18 @@
+export const KEYS = {
+  user: "user",
+  vehicle: "vehicle",
+  health: "health",
+  shift: "shift",
+  rides: "rides",
+  shifts: "shifts",
+  dailyEarnings: "dailyEarnings",
+  subscribers: "subscribers",
+  changeRequests: "changeRequests",
+  maintenance: "maintenance",
+  expenses: "expenses",
+  notifications: "notifications",
+  userSubscription: "userSubscription",
+  paymentTransactions: "paymentTransactions",
+  subscriptionPlans: "subscriptionPlans",
+  subscriptionRequests: "subscriptionRequests",
+};
