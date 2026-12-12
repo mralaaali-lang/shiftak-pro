@@ -4,7 +4,6 @@ import { getItem, setItem, removeItem } from "../services/storage.service";
 import { seedDefaults, initCloudSync, pullAllFromCloud, startSyncRetry, stopSyncRetry } from "../api/storage";
 import { getSupabaseClient, isSupabaseConfigured } from "../lib/supabaseClient";
 import { setSyncUser, getSyncUserId } from "../api/supabase-storage";
-import { isSuperAdmin } from "../lib/admin-constants";
 import { setCryptoUserId, setCryptoSessionToken } from "../lib/crypto-utils";
 import { logger } from "../lib/logger";
 import { checkRateLimit, resetRateLimit } from "../lib/rate-limiter";
@@ -130,8 +129,13 @@ const ensureSubscriber = async (uid: string, email: string, fullName: string) =>
   setItem("subscribers", [...subs, newSub]);
   const sb = getSupabaseClient();
   if (sb) {
-    try { await sb.from("subscribers").upsert(newSub, { onConflict: "id" }); }
-    catch (e) { logger.warn("ensureSubscriber", "Supabase upsert failed", e); }
+    try {
+      // Server-side RPC creates only the caller's own row with safe
+      // defaults (role=driver, is_activated=false). Direct table
+      // writes on subscribers are admin-only.
+      const { error } = await sb.rpc("register_subscriber");
+      if (error) logger.warn("ensureSubscriber", "register_subscriber failed", error);
+    } catch (e) { logger.warn("ensureSubscriber", "Supabase RPC failed", e); }
   }
 };
 
@@ -142,10 +146,9 @@ async function fetchUserRole(supabaseUserId: string): Promise<UserRole> {
     if (!sb) return "driver";
     const { data } = await sb.from("profiles").select("role, email").eq("id", supabaseUserId).maybeSingle();
     let role: UserRole = "driver";
-    if (data?.role && (data.role === "super-admin" || data.role === "manager")) {
+    // Role must come from the database (RLS-protected). Email is not trusted.
+    if (data?.role === "super-admin" || data?.role === "manager") {
       role = data.role as UserRole;
-    } else if (isSuperAdmin(data?.email)) {
-      role = "super-admin";
     }
     roleCache.set(supabaseUserId, role);
     return role;
@@ -167,7 +170,8 @@ async function checkCloudSubscription(): Promise<AuthStatus> {
       .select("email, role")
       .eq("id", supabaseUserId)
       .maybeSingle();
-    if (profile?.role === "super-admin" || isSuperAdmin(profile?.email)) return "authenticated";
+    // Role is taken from the profile row only (server-side enforced).
+    if (profile?.role === "super-admin") return "authenticated";
 
     const { data, error } = await sb
       .from("user_subscriptions")
@@ -181,8 +185,9 @@ async function checkCloudSubscription(): Promise<AuthStatus> {
     if (new Date(data.end_date) <= new Date()) return "requires_subscription";
     return "authenticated";
   } catch (err) {
-    logger.warn("checkCloudSubscription", "Check failed, granting access", err);
-    return "authenticated";
+    // Fail closed: a failed subscription check must not grant access.
+    logger.warn("checkCloudSubscription", "Check failed, denying access", err);
+    return "requires_subscription";
   }
 }
 

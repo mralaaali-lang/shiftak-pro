@@ -1,6 +1,9 @@
 -- ============================================================
 -- SCRIPT: RESET & REBUILD v2 — Shiftak Pro Cloud
 -- الإصدار المحدّث مع role, is_onboarded, وتحسينات RLS
+--
+-- ملاحظة: هذا سكريبت إعادة البناء قد يهدم الإصلاحات لاحقاً.
+-- بعد تشغيله نُطبّق ملف: supabase/migrations/002_fix_rls_and_signup.sql
 -- ============================================================
 
 -- 1. DROP ALL TABLES WITH CASCADE
@@ -21,7 +24,7 @@ CREATE TABLE profiles (
   full_name TEXT,
   email TEXT,
   profile_image TEXT,
-  role TEXT NOT NULL DEFAULT 'driver' CHECK (role IN ('driver','admin','super-admin')),
+  role TEXT NOT NULL DEFAULT 'driver' CHECK (role IN ('driver','manager','admin','super-admin')),
   is_onboarded BOOLEAN NOT NULL DEFAULT false,
   push_token TEXT,
   push_token_updated_at TIMESTAMPTZ,
@@ -193,11 +196,8 @@ AS $$
 DECLARE
   user_role TEXT;
 BEGIN
-  -- تحديد الصلاحية: إذا كان الإيميل هو الأدمن، أعطه super-admin
-  user_role := CASE
-    WHEN NEW.email = 'mr.alaaali@gmail.com' THEN 'super-admin'
-    ELSE COALESCE(NULLIF(NEW.raw_user_meta_data ->> 'role', ''), 'driver')
-  END;
+  -- all new accounts are created as driver (role is never taken from user metadata)
+  user_role := 'driver';
 
   -- Insert profile row
   INSERT INTO public.profiles (id, phone, full_name, email, profile_image, role, is_onboarded)
